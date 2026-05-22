@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poor Charlie's Almanack Explorer</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Source+Sans+Pro:wght@300;400;600&display=swap');
+
+        :root {
+            /* Premium Navy & Gold Palette */
+            --bg-body: #060e1a;
+            --bg-panel: #0d172a;
+            --bg-panel-hover: #152238;
+            --bg-accent: #1e293b;
+            
+            --gold: #D4AF37;
+            --gold-light: #F3E5AB;
+            --gold-dark: #9A7B2C;
+            --gold-muted: rgba(212, 175, 55, 0.15);
+            
+            --text-main: #E2E8F0;
+            --text-muted: #94A3B8;
+            --text-dark: #060e1a;
+            
+            --font-heading: 'Playfair Display', serif;
+            --font-body: 'Source Sans Pro', sans-serif;
+            
+            --radius-sm: 4px;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+            
+            --transition: 0.3s ease;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: var(--font-body);
+            line-height: 1.6;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            font-family: var(--font-heading);
+            color: var(--gold);
+            font-weight: 600;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-body); }
+        ::-webkit-scrollbar-thumb { background: var(--bg-accent); border-radius: var(--radius-sm); }
+        ::-webkit-scrollbar-thumb:hover { background: var(--gold-dark); }
+
+        /* Header & Navigation */
+        header {
+            background-color: var(--bg-panel);
+            border-bottom: 1px solid var(--gold-dark);
+            padding: 1.5rem 2rem;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        header h1 {
+            font-size: 2.2rem;
+            letter-spacing: 1px;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-style: italic;
+            font-family: var(--font-heading);
+            margin-bottom: 1.5rem;
+        }
+
+        nav {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--text-muted);
+            padding: 0.6rem 1.5rem;
+            font-family: var(--font-body);
+            font-size: 1rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            transition: var(--transition);
+        }
+
+        .nav-btn:hover, .nav-btn.active {
+            background: var(--gold-muted);
+            color: var(--gold);
+            border-color: var(--gold);
+        }
+
+        /* Main Container */
+        main {
+            flex: 1;
+            padding: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .view-section {
+            display: none;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        .view-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Form Controls */
+        .controls-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"] {
+            background: var(--bg-panel);
+            border: 1px solid var(--bg-accent);
+            color: var(--text-main);
+            padding: 0.8rem 1.2rem;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-body);
+            font-size: 1rem;
+            width: 100%;
+            max-width: 300px;
+            transition: var(--transition);
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--gold);
+            background: var(--bg-panel-hover);
+        }
+
+        .filters {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            background: var(--bg-panel);
+            border: 1px solid var(--bg-accent);
+            color: var(--text-muted);
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 0.9rem;
+        }
+
+        .filter-btn:hover, .filter-btn.active {
+            background: var(--gold);
+            color: var(--text-dark);
+            border-color: var(--gold);
+        }
+
+        /* --- 1. Mental Models Library --- */
+        .models-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .model-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--bg-accent);
+            border-radius: var(--radius-md);
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .model-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 3px;
+            background: var(--gold);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.4s ease;
+        }
+
+        .model-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+            border-color: var(--gold-dark);
+        }
+
+        .model-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .model-category {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--gold-dark);
+            margin-bottom: 0.5rem;
+        }
+
+        .model-title {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--gold-light);
+        }
+
+        .model-brief {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            flex-grow: 1;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: var(--transition);
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-content {
+            background: var(--bg-panel);
+            border: 1px solid var(--gold-dark);
+            border-radius: var(--radius-md);
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 2.5rem;
+            position: relative;
+            transform: translateY(20px);
+            transition: transform 0.3s ease;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: translateY(0);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1.5rem;
+            right: 1.5rem;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .modal-close:hover {
+            color: var(--gold);
+        }
+
+        .modal-section {
+            margin-top: 1.5rem;
+        }
+        .modal-section h4 {
+            color: var(--text-main);
+            border-bottom: 1px solid var(--bg-accent);
+            padding-bottom: 0.5rem;
+            margin-bottom: 0.5rem;
+            font-family: var(--font-body);
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+        }
+        .modal-section p {
+            color: var(--text-muted);
+        }
+
+        /* --- 2. Chapter / Speech Navigator --- */
+        .chapters-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+        
+        @media(min-width: 768px) {
+            .chapters-layout {
+                flex-direction: row;
+            }
+        }
+
+        .chapters-sidebar {
+            flex: 0 0 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .chapter-btn {
+            background: var(--bg-panel);
+            border: 1px solid transparent;
+            border-left: 3px solid transparent;
+            color: var(--text-muted);
+            padding: 1rem;
+            text-align: left;
+            cursor: pointer;
+            transition: var(--transition);
+            border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+            font-family: var(--font-heading);
+            font-size: 1.1rem;
+        }
+
+        .chapter-btn:hover {
+            background: var(--bg-panel-hover);
+            color: var(--text-main);
+        }
+
+        .chapter-btn.active {
+            background: var(--bg-panel-hover);
+            border-left-color: var(--gold);
+            color: var(--gold);
+        }
+
+        .chapter-content {
+            flex: 1;
+            background: var(--bg-panel);
+            border: 1px solid var(--bg-accent);
+            border-radius: var(--radius-md);
+            padding: 2.5rem;
+        }
+
+        .chapter-content h2 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .chapter-subtitle {
+            color: var(--text-muted);
+            font-style: italic;
+            margin-bottom: 2rem;
+            font-size: 1.1rem;
+        }
+
+        .takeaways-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        .takeaways-list li {
+            position: relative;
+            padding-left: 1.5rem;
+            color: var(--text-main);
+        }
+
+        .takeaways-list li::before {
+            content: '♦';
+            position: absolute;
+            left: 0;
+            top: 2px;
+            color: var(--gold);
+            font-size: 1.2rem;
+            line-height: 1;
+        }
+
+        /* --- 3. Munger Quote Browser --- */
+        .quotes-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 60vh;
+            text-align: center;
+            max-width: 800px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .quote-icon {
+            font-size: 4rem;
+            color: var(--gold-muted);
+            font-family: var(--font-heading);
+            line-height: 1;
+            margin-bottom: -1rem;
+        }
+
+        .quote-text {
+            font-family: var(--font-heading);
+            font-size: 2.2rem;
+            color: var(--gold-light);
+            line-height: 1.4;
+            margin-bottom: 2rem;
+            font-style: italic;
+            transition: opacity 0.5s ease;
+        }
+
+        .quote-theme {
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            border: 1px solid var(--text-muted);
+            padding: 0.2rem 1rem;
+            border-radius: 20px;
+            margin-bottom: 3rem;
+        }
+
+        .quote-controls {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .nav-arrow {
+            background: transparent;
+            border: 1px solid var(--text-muted);
+            color: var(--text-main);
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .nav-arrow:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+            background: var(--gold-muted);
+        }
+
+        /* --- 4. Latticework Visualizer --- */
+        .canvas-container {
+            width: 100%;
+            height: 70vh;
+            background: var(--bg-panel);
+            border: 1px solid var(--bg-accent);
+            border-radius: var(--radius-md);
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        #latticeCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+        
+        #latticeCanvas:active {
+            cursor: grabbing;
+        }
+
+        .lattice-overlay {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            pointer-events: none;
+            background: rgba(13, 23, 42, 0.9);
+            padding: 1rem;
+            border: 1px solid var(--gold-dark);
+            border-radius: var(--radius-sm);
+            max-width: 300px;
+            backdrop-filter: blur(4px);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .lattice-overlay.visible {
+            opacity: 1;
+        }
+
+        .lattice-title {
+            color: var(--gold);
+            font-family: var(--font-heading);
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .lattice-desc {
+            color: var(--text-main);
+            font-size: 0.9rem;
+        }
+
+        .lattice-instructions {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            background: rgba(13, 23, 42, 0.7);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            pointer-events: none;
+        }
+
+        /* --- 5. Ask Charlie (AI) --- */
+        .ask-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--bg-panel);
+            padding: 2.5rem;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--bg-accent);
+        }
+        .ask-container h2 {
+            margin-bottom: 0.5rem;
+            font-size: 2rem;
+        }
+        .ask-container > p {
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+        }
+        .ai-textarea {
+            width: 100%;
+            height: 120px;
+            background: var(--bg-body);
+            border: 1px solid var(--bg-accent);
+            color: var(--text-main);
+            padding: 1rem;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-body);
+            font-size: 1.1rem;
+            resize: vertical;
+            margin-bottom: 1rem;
+            transition: var(--transition);
+        }
+        .ai-textarea:focus {
+            outline: none;
+            border-color: var(--gold);
+        }
+        .ai-btn {
+            background: var(--gold);
+            color: var(--text-dark);
+            border: none;
+            padding: 0.8rem 2rem;
+            font-family: var(--font-heading);
+            font-size: 1.2rem;
+            font-weight: 600;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: var(--transition);
+            width: 100%;
+        }
+        .ai-btn:hover {
+            background: var(--gold-light);
+            transform: translateY(-2px);
+        }
+        .ai-btn:disabled {
+            background: var(--bg-accent);
+            color: var(--text-muted);
+            cursor: not-allowed;
+            transform: none;
+        }
+        .ai-result {
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 1px solid var(--bg-accent);
+            display: none;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        .ai-result.visible {
+            display: block;
+            opacity: 1;
+        }
+        .ai-result h3 {
+            font-size: 1.5rem;
+            margin-top: 1.5rem;
+            margin-bottom: 0.5rem;
+            color: var(--gold-light);
+        }
+        .ai-result p {
+            margin-bottom: 1rem;
+            line-height: 1.7;
+        }
+        .ai-result ul, .ai-result ol {
+            margin-bottom: 1rem;
+            padding-left: 2rem;
+        }
+        .ai-result li {
+            margin-bottom: 0.5rem;
+        }
+        .loading-spinner {
+            margin: 2rem auto;
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--bg-accent);
+            border-top: 4px solid var(--gold);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Poor Charlie's Almanack</h1>
+        <p>The Wit and Wisdom of Charles T. Munger</p>
+        <nav id="mainNav">
+            <button class="nav-btn active" data-target="models">Mental Models</button>
+            <button class="nav-btn" data-target="chapters">Speeches & Chapters</button>
+            <button class="nav-btn" data-target="quotes">Wisdom Quotes</button>
+            <button class="nav-btn" data-target="latticework">Latticework</button>
+            <button class="nav-btn" data-target="ask-charlie">✨ Ask Charlie</button>
+        </nav>
+    </header>
+
+    <main>
+        <!-- 1. Mental Models View -->
+        <section id="models" class="view-section active">
+            <div class="controls-bar">
+                <input type="text" id="modelSearch" placeholder="Search mental models...">
+                <div class="filters" id="modelFilters">
+                    <button class="filter-btn active" data-category="All">All Disciplines</button>
+                    <button class="filter-btn" data-category="Psychology">Psychology</button>
+                    <button class="filter-btn" data-category="Economics">Economics</button>
+                    <button class="filter-btn" data-category="Math">Math / Logic</button>
+                    <button class="filter-btn" data-category="Physics">Physics / Engineering</button>
+                    <button class="filter-btn" data-category="Biology">Biology</button>
+                </div>
+            </div>
+            <div class="models-grid" id="modelsGrid">
+                <!-- Rendered via JS -->
+            </div>
+        </section>
+
+        <!-- 2. Chapters View -->
+        <section id="chapters" class="view-section">
+            <div class="chapters-layout">
+                <div class="chapters-sidebar" id="chaptersList">
+                    <!-- Rendered via JS -->
+                </div>
+                <div class="chapter-content" id="chapterDetail">
+                    <!-- Rendered via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Quotes View -->
+        <section id="quotes" class="view-section">
+            <div class="controls-bar" style="justify-content: center;">
+                <div class="filters" id="quoteFilters">
+                    <button class="filter-btn active" data-theme="All">All Themes</button>
+                    <button class="filter-btn" data-theme="Investing">Investing</button>
+                    <button class="filter-btn" data-theme="Life">Life & Character</button>
+                    <button class="filter-btn" data-theme="Rationality">Rationality</button>
+                    <button class="filter-btn" data-theme="Education">Education</button>
+                </div>
+            </div>
+            <div class="quotes-container">
+                <div class="quote-icon">“</div>
+                <div class="quote-text" id="quoteText">Loading quote...</div>
+                <div class="quote-theme" id="quoteTheme">Theme</div>
+                <div class="quote-controls">
+                    <button class="nav-arrow" id="prevQuote" title="Previous Quote">←</button>
+                    <button class="nav-arrow" id="pausePlayQuote" title="Pause/Play">⏸</button>
+                    <button class="nav-arrow" id="nextQuote" title="Next Quote">→</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Latticework View -->
+        <section id="latticework" class="view-section">
+            <div class="canvas-container" id="canvasContainer">
+                <div class="lattice-instructions">Drag nodes to interact. Hover for details.</div>
+                <canvas id="latticeCanvas"></canvas>
+                <div class="lattice-overlay" id="latticeOverlay">
+                    <div class="lattice-title" id="latticeTitle">Title</div>
+                    <div class="lattice-desc" id="latticeDesc">Description</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Ask Charlie (AI) View -->
+        <section id="ask-charlie" class="view-section">
+            <div class="ask-container">
+                <h2>✨ Consult the Oracle of Pasadena</h2>
+                <p>Describe a problem or decision you are facing. The AI will analyze it through the lens of Charlie Munger's mental models.</p>
+                <textarea id="aiInput" class="ai-textarea" placeholder="e.g., I'm trying to decide whether to quit my secure job to start a high-risk tech startup..."></textarea>
+                <button id="aiBtn" class="ai-btn">✨ Analyze with Mental Models</button>
+                <div id="aiLoading" class="loading-spinner" style="display: none;"></div>
+                <div id="aiResult" class="ai-result"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal for Models -->
+    <div class="modal-overlay" id="modelModal">
+        <div class="modal-content">
+            <button class="modal-close" id="closeModal">&times;</button>
+            <div class="model-category" id="modalCategory">Category</div>
+            <h2 id="modalTitle">Model Title</h2>
+            <div class="modal-section">
+                <h4>In Plain English</h4>
+                <p id="modalEnglish">Description...</p>
+            </div>
+            <div class="modal-section">
+                <h4>Why Munger Values It</h4>
+                <p id="modalWhy">Reason...</p>
+            </div>
+            <div class="modal-section">
+                <h4>Real-World Example</h4>
+                <p id="modalExample">Example...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // DATA STORE
+        // ==========================================
+
+        const mentalModels = [
+            {
+                id: 1,
+                title: "Inversion",
+                category: "Math",
+                brief: "Approach a problem backward to solve it.",
+                english: "Instead of asking 'How can I achieve success?', you ask 'How can I ensure absolute failure?' and then avoid doing those things. It is often easier to prove something false or identify what to avoid than to find the direct path to success.",
+                why: "Munger believes it is remarkably hard to be smart, but relatively easy to avoid being stupid. Inversion forces you to uncover hidden risks and structural flaws in your plans.",
+                example: "Instead of trying to design a portfolio that will beat the market, invert: build a portfolio guaranteed to lose money (high fees, high trading, bad businesses), and then do the exact opposite."
+            },
+            {
+                id: 2,
+                title: "Circle of Competence",
+                category: "Economics",
+                brief: "Know the boundaries of your own knowledge.",
+                english: "Understanding what you know and, more importantly, what you don't know. You don't need to be an expert in everything, but you must know the exact perimeter of your expertise.",
+                why: "Operating outside your circle without knowing it invites catastrophic errors. Munger and Buffett attribute their success to ruthlessly staying within areas they understand deeply.",
+                example: "Warren and Charlie historically avoided investing in high-tech companies in the late 90s. They acknowledged it was outside their Circle of Competence, saving them from the Dot-com crash."
+            },
+            {
+                id: 3,
+                title: "Lollapalooza Effect",
+                category: "Psychology",
+                brief: "Multiple forces operating in the same direction.",
+                english: "A uniquely Munger term describing what happens when several psychological biases or mental models act in concert to create an extreme outcome, either positive or negative.",
+                why: "Standard academic models often look at forces in isolation. Munger recognized that in the real world, forces combine in non-linear, exponential ways.",
+                example: "Open-outcry auctions. Social proof (others are bidding), commitment and consistency (I already bid), and scarcity (only one item) combine to make people overpay drastically."
+            },
+            {
+                id: 4,
+                title: "Margin of Safety",
+                category: "Physics",
+                brief: "Leave room for error in your calculations.",
+                english: "An engineering concept applied to investing and life: building a bridge to hold 30,000 lbs when only 10,000 lbs will cross it. It absorbs the shocks of the unexpected.",
+                why: "Because humans are fallible and the future is unpredictable. A margin of safety ensures that even if your assumptions are wrong, you don't suffer a permanent loss.",
+                example: "Buying a stock only when its price is significantly below your conservative estimate of its intrinsic value."
+            },
+            {
+                id: 5,
+                title: "Opportunity Cost",
+                category: "Economics",
+                brief: "The true cost is what you give up to get it.",
+                english: "Every choice involves a trade-off. The value of any decision is relative to the value of the next best alternative you forfeited to make it.",
+                why: "It grounds decision-making in reality. You shouldn't just ask 'Is this a good investment?', but rather 'Is this the absolute best use of this capital right now?'",
+                example: "Choosing to keep $10,000 in a low-yield savings account has an opportunity cost equal to the compounding returns it could have earned in an index fund."
+            },
+            {
+                id: 6,
+                title: "First Principles Thinking",
+                category: "Physics",
+                brief: "Boil things down to their fundamental truths.",
+                english: "Abandoning analogies and conventional wisdom to break a problem down to the most basic, undeniable facts, and reasoning upward from there.",
+                why: "It is the only way to innovate or deeply understand a system, rather than just imitating what others are doing.",
+                example: "Instead of accepting that battery packs are expensive ($600/kWh), looking at the spot market value of the raw materials (carbon, nickel, aluminum) which is only $80/kWh, revealing room for massive innovation."
+            },
+            {
+                id: 7,
+                title: "Incentive-Caused Bias",
+                category: "Psychology",
+                brief: "People behave exactly as they are rewarded.",
+                english: "The extreme power of incentives, both financial and non-financial, to change human behavior, often leading to rationalization of unethical or irrational acts.",
+                why: "Munger says: 'Show me the incentive and I will show you the outcome.' It is the most powerful driver of human action and the source of immense systemic risk.",
+                example: "Federal Express couldn't get night shift workers to load planes on time when paying them hourly. When they switched to paying per shift (they could go home when done), delays vanished overnight."
+            },
+            {
+                id: 8,
+                title: "Compound Interest",
+                category: "Math",
+                brief: "Returns generating their own returns.",
+                english: "The exponential growth that occurs when the gains on an investment are reinvested to produce their own gains over time.",
+                why: "Munger views it as the core engine of wealth creation. 'The first rule of compounding: Never interrupt it unnecessarily.'",
+                example: "Starting to invest $500/month at age 25 versus age 35 results in hundreds of thousands of dollars more by retirement, purely due to the time the money had to compound."
+            },
+            {
+                id: 9,
+                title: "Second-Order Thinking",
+                category: "Economics",
+                brief: "Asking: 'And then what?'",
+                english: "Looking past the immediate, intended consequence of an action to understand the secondary, tertiary, and systemic consequences.",
+                why: "First-level thinking is easy and crowded. Second-level thinking is where the competitive advantage lies, allowing you to see the hidden risks or delayed rewards.",
+                example: "Imposing strict rent control (First-order: cheaper rent) leading to developers stopping the building of new apartments and landlords letting existing ones rot (Second-order: housing shortage and slums)."
+            },
+            {
+                id: 10,
+                title: "Evolution & Adaptation",
+                category: "Biology",
+                brief: "Adapt or die in a changing environment.",
+                english: "Systems, species, and businesses survive not by being the strongest, but by being the most responsive to change.",
+                why: "Markets are complex, adaptive ecosystems. Clinging to old models when the environment shifts is a recipe for destruction.",
+                example: "Blockbuster failing to adapt to streaming and mail-delivery models, while Netflix evolved its entire business model to survive."
+            }
+        ];
+
+        const chapters = [
+            {
+                id: "harvard",
+                title: "Harvard School Commencement",
+                subtitle: "Prescriptions for Guaranteed Misery in Life (1986)",
+                takeaways: [
+                    "Ingest mind-altering chemicals to ensure a catastrophic life.",
+                    "Let envy and resentment consume you.",
+                    "Be highly unreliable; do not do what you say you will do.",
+                    "Never learn from the mistakes of others; insist on making them all yourself.",
+                    "Go down and stay down when life delivers its inevitable blows."
+                ]
+            },
+            {
+                id: "usc",
+                title: "A Lesson on Elementary, Worldly Wisdom",
+                subtitle: "USC Business School (1994)",
+                takeaways: [
+                    "You need a latticework of mental models in your head to hang your experience on.",
+                    "80 or 90 important models carry 90% of the freight in making you a worldly-wise person.",
+                    "You must learn to think across disciplines; the world doesn't neatly organize itself into university departments.",
+                    "The stock market is a pari-mutuel system; the goal is to find mispriced bets."
+                ]
+            },
+            {
+                id: "stanford",
+                title: "Elementary, Worldly Wisdom, Revisited",
+                subtitle: "Stanford Law School (1996)",
+                takeaways: [
+                    "Hard sciences (physics, math) provide the fundamental ethos for rational thought.",
+                    "Two-track analysis: 1. What are the rational probabilities? 2. What are the subconscious psychological biases at play?",
+                    "Extreme success usually involves the Lollapalooza effect—multiple forces acting together."
+                ]
+            },
+            {
+                id: "practical",
+                title: "Practical Thought About Practical Thought",
+                subtitle: "Informal Talk (1996)",
+                takeaways: [
+                    "A case study in creating a $2 trillion business (Glotz/Coca-Cola).",
+                    "Combine the power of compound interest with the universal appeal of a conditioned reflex (flavor/caffeine).",
+                    "Maintain the brand's integrity at all costs through social proof and availability.",
+                    "Avoid the 'Lollapalooza' of negative effects, such as altering the core recipe (New Coke)."
+                ]
+            },
+            {
+                id: "psychology",
+                title: "The Psychology of Human Misjudgment",
+                subtitle: "Harvard (1995) / Revised for Almanack",
+                takeaways: [
+                    "Identifies 25 distinct cognitive biases that lead to terrible decision making.",
+                    "Reward/Punishment Superresponse: Incentives dictate nearly everything.",
+                    "Doubt-Avoidance & Inconsistency-Avoidance: The brain rushes to a conclusion to avoid stress and then locks it in.",
+                    "Social Proof & Authority: Blindly following the crowd or a perceived expert.",
+                    "Deprival Superreaction: The extreme irrationality caused by losing something or missing out."
+                ]
+            }
+        ];
+
+        const quotes = [
+            { text: "Invert, always invert: Turn a situation or problem upside down. Look at it backward.", theme: "Rationality" },
+            { text: "To get what you want, you have to deserve what you want. The world is not yet a crazy enough place to reward a whole bunch of undeserving people.", theme: "Life" },
+            { text: "The big money is not in the buying and the selling, but in the waiting.", theme: "Investing" },
+            { text: "Spend each day trying to be a little wiser than you were when you woke up.", theme: "Education" },
+            { text: "Show me the incentive and I will show you the outcome.", theme: "Rationality" },
+            { text: "I constantly see people rise in life who are not the smartest, sometimes not even the most diligent, but they are learning machines.", theme: "Education" },
+            { text: "A lot of people with high IQs are terrible investors because they've got terrible temperaments.", theme: "Investing" },
+            { text: "It is remarkable how much long-term advantage people like us have gotten by trying to be consistently not stupid, instead of trying to be very intelligent.", theme: "Rationality" },
+            { text: "You don't have to be brilliant, only a little bit wiser than the other guys, on average, for a long, long time.", theme: "Life" },
+            { text: "We have three baskets for investing: yes, no, and too tough to understand.", theme: "Investing" },
+            { text: "Remember that reputation and integrity are your most valuable assets—and can be lost in a heartbeat.", theme: "Life" },
+            { text: "Knowing what you don't know is more useful than being brilliant.", theme: "Rationality" },
+            { text: "If you tell the truth, you don't have to remember your lies.", theme: "Life" },
+            { text: "The best thing a human being can do is to help another human being know more.", theme: "Education" },
+            { text: "There is no way you can live an adequate life without many mistakes.", theme: "Life" },
+            { text: "A majority of life's errors are caused by forgetting what one is really trying to do.", theme: "Rationality" },
+            { text: "Those who keep learning, will keep rising in life.", theme: "Education" },
+            { text: "If you want to be a good thinker, you must develop a mind that can jump the jurisdictional boundaries.", theme: "Rationality" },
+            { text: "Simplicity has a way of improving performance by enabling us to better understand what we are doing.", theme: "Investing" },
+            { text: "Take a simple idea and take it seriously.", theme: "Rationality" }
+        ];
+
+        // ==========================================
+        // APP LOGIC
+        // ==========================================
+
+        // DOM Elements
+        const navButtons = document.querySelectorAll('.nav-btn');
+        const viewSections = document.querySelectorAll('.view-section');
+        
+        // Models DOM
+        const modelsGrid = document.getElementById('modelsGrid');
+        const modelSearch = document.getElementById('modelSearch');
+        const modelFilters = document.querySelectorAll('#modelFilters .filter-btn');
+        const modal = document.getElementById('modelModal');
+        const closeModal = document.getElementById('closeModal');
+        
+        // Chapters DOM
+        const chaptersList = document.getElementById('chaptersList');
+        const chapterDetail = document.getElementById('chapterDetail');
+
+        // Quotes DOM
+        const quoteText = document.getElementById('quoteText');
+        const quoteTheme = document.getElementById('quoteTheme');
+        const quoteFilters = document.querySelectorAll('#quoteFilters .filter-btn');
+        const prevQuoteBtn = document.getElementById('prevQuote');
+        const nextQuoteBtn = document.getElementById('nextQuote');
+        const pausePlayBtn = document.getElementById('pausePlayQuote');
+
+        // Ask Charlie DOM & AI Setup
+        const apiKey = "AIzaSyBbMfu7YqEBWy4d8jrwaz6N7pSZ-GD4pb8";
+        const aiInput = document.getElementById('aiInput');
+        const aiBtn = document.getElementById('aiBtn');
+        const aiLoading = document.getElementById('aiLoading');
+        const aiResult = document.getElementById('aiResult');
+
+        // State
+        let currentQuoteIndex = 0;
+        let filteredQuotes = [...quotes];
+        let quoteInterval;
+        let isPlaying = true;
+        let isLatticeInitialized = false;
+
+        // --- Navigation ---
+        navButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                navButtons.forEach(b => b.classList.remove('active'));
+                viewSections.forEach(s => s.classList.remove('active'));
+                
+                btn.classList.add('active');
+                const targetId = btn.getAttribute('data-target');
+                document.getElementById(targetId).classList.add('active');
+
+                if (targetId === 'latticework' && !isLatticeInitialized) {
+                    initLatticework();
+                    isLatticeInitialized = true;
+                }
+            });
+        });
+
+        // --- 1. Mental Models ---
+        function renderModels(filterText = '', filterCat = 'All') {
+            modelsGrid.innerHTML = '';
+            const filtered = mentalModels.filter(m => {
+                const matchesText = m.title.toLowerCase().includes(filterText.toLowerCase()) || 
+                                    m.brief.toLowerCase().includes(filterText.toLowerCase());
+                const matchesCat = filterCat === 'All' || m.category.includes(filterCat);
+                return matchesText && matchesCat;
+            });
+
+            filtered.forEach(m => {
+                const card = document.createElement('div');
+                card.className = 'model-card';
+                card.innerHTML = `
+                    <div class="model-category">${m.category}</div>
+                    <div class="model-title">${m.title}</div>
+                    <div class="model-brief">${m.brief}</div>
+                `;
+                card.addEventListener('click', () => openModelModal(m));
+                modelsGrid.appendChild(card);
+            });
+        }
+
+        function openModelModal(model) {
+            document.getElementById('modalCategory').textContent = model.category;
+            document.getElementById('modalTitle').textContent = model.title;
+            document.getElementById('modalEnglish').textContent = model.english;
+            document.getElementById('modalWhy').textContent = model.why;
+            document.getElementById('modalExample').textContent = model.example;
+            modal.classList.add('active');
+        }
+
+        closeModal.addEventListener('click', () => modal.classList.remove('active'));
+        modal.addEventListener('click', (e) => {
+            if(e.target === modal) modal.classList.remove('active');
+        });
+
+        modelSearch.addEventListener('input', (e) => {
+            const activeCat = document.querySelector('#modelFilters .active').getAttribute('data-category');
+            renderModels(e.target.value, activeCat);
+        });
+
+        modelFilters.forEach(btn => {
+            btn.addEventListener('click', () => {
+                modelFilters.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                renderModels(modelSearch.value, btn.getAttribute('data-category'));
+            });
+        });
+
+        // --- 2. Chapters ---
+        function renderChapters() {
+            chaptersList.innerHTML = '';
+            chapters.forEach((ch, index) => {
+                const btn = document.createElement('button');
+                btn.className = `chapter-btn ${index === 0 ? 'active' : ''}`;
+                btn.textContent = ch.title;
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.chapter-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    renderChapterDetail(ch);
+                });
+                chaptersList.appendChild(btn);
+            });
+            renderChapterDetail(chapters[0]); // Load first
+        }
+
+        function renderChapterDetail(chapter) {
+            let takeawaysHTML = chapter.takeaways.map(t => `<li>${t}</li>`).join('');
+            chapterDetail.innerHTML = `
+                <h2>${chapter.title}</h2>
+                <div class="chapter-subtitle">${chapter.subtitle}</div>
+                <ul class="takeaways-list">
+                    ${takeawaysHTML}
+                </ul>
+            `;
+        }
+
+        // --- 3. Quotes ---
+        function showQuote(index) {
+            quoteText.style.opacity = 0;
+            setTimeout(() => {
+                const q = filteredQuotes[index];
+                quoteText.textContent = q.text;
+                quoteTheme.textContent = q.theme;
+                quoteText.style.opacity = 1;
+            }, 300);
+        }
+
+        function nextQuote() {
+            currentQuoteIndex = (currentQuoteIndex + 1) % filteredQuotes.length;
+            showQuote(currentQuoteIndex);
+        }
+
+        function prevQuote() {
+            currentQuoteIndex = (currentQuoteIndex - 1 + filteredQuotes.length) % filteredQuotes.length;
+            showQuote(currentQuoteIndex);
+        }
+
+        function startQuotes() {
+            isPlaying = true;
+            pausePlayBtn.textContent = '⏸';
+            quoteInterval = setInterval(nextQuote, 8000);
+        }
+
+        function stopQuotes() {
+            isPlaying = false;
+            pausePlayBtn.textContent = '▶';
+            clearInterval(quoteInterval);
+        }
+
+        nextQuoteBtn.addEventListener('click', () => { stopQuotes(); nextQuote(); });
+        prevQuoteBtn.addEventListener('click', () => { stopQuotes(); prevQuote(); });
+        pausePlayBtn.addEventListener('click', () => {
+            if (isPlaying) stopQuotes();
+            else startQuotes();
+        });
+
+        quoteFilters.forEach(btn => {
+            btn.addEventListener('click', () => {
+                quoteFilters.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const theme = btn.getAttribute('data-theme');
+                if (theme === 'All') {
+                    filteredQuotes = [...quotes];
+                } else {
+                    filteredQuotes = quotes.filter(q => q.theme === theme);
+                }
+                currentQuoteIndex = 0;
+                showQuote(currentQuoteIndex);
+                stopQuotes();
+                startQuotes();
+            });
+        });
+
+        // --- 4. Latticework Custom Physics Engine ---
+        function initLatticework() {
+            const canvas = document.getElementById('latticeCanvas');
+            const ctx = canvas.getContext('2d');
+            const container = document.getElementById('canvasContainer');
+            const overlay = document.getElementById('latticeOverlay');
+            
+            // Handle high DPI displays
+            const dpr = window.devicePixelRatio || 1;
+            
+            let width, height;
+            
+            function resizeCanvas() {
+                width = container.clientWidth;
+                height = container.clientHeight;
+                canvas.width = width * dpr;
+                canvas.height = height * dpr;
+                ctx.scale(dpr, dpr);
+            }
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            // Data Structure for Graph
+            const graphNodes = [
+                // Disciplines (Hubs)
+                { id: 'psy', label: 'Psychology', type: 'hub', color: '#E53935' },
+                { id: 'eco', label: 'Economics', type: 'hub', color: '#43A047' },
+                { id: 'phy', label: 'Physics', type: 'hub', color: '#8E24AA' },
+                { id: 'mat', label: 'Math', type: 'hub', color: '#1E88E5' },
+                { id: 'bio', label: 'Biology', type: 'hub', color: '#FDD835' },
+                
+                // Models
+                { id: 'm1', label: 'Inversion', type: 'model', desc: 'Approach backward', ref: 'mat' },
+                { id: 'm2', label: 'Circle of Competence', type: 'model', desc: 'Know boundaries', ref: 'eco' },
+                { id: 'm3', label: 'Lollapalooza', type: 'model', desc: 'Forces combine', ref: 'psy' },
+                { id: 'm4', label: 'Margin of Safety', type: 'model', desc: 'Room for error', ref: 'phy' },
+                { id: 'm5', label: 'Opportunity Cost', type: 'model', desc: 'Trade-offs', ref: 'eco' },
+                { id: 'm6', label: 'First Principles', type: 'model', desc: 'Fundamental truths', ref: 'phy' },
+                { id: 'm7', label: 'Incentive Bias', type: 'model', desc: 'Power of rewards', ref: 'psy' },
+                { id: 'm8', label: 'Compound Interest', type: 'model', desc: 'Exponential growth', ref: 'mat' },
+                { id: 'm9', label: 'Second-Order Thinking', type: 'model', desc: 'And then what?', ref: 'eco' },
+                { id: 'm10', label: 'Evolution', type: 'model', desc: 'Adaptation', ref: 'bio' },
+                { id: 'm11', label: 'Social Proof', type: 'model', desc: 'Following crowd', ref: 'psy' }
+            ];
+
+            const graphLinks = [
+                { source: 'psy', target: 'm3' }, { source: 'psy', target: 'm7' }, { source: 'psy', target: 'm11' },
+                { source: 'eco', target: 'm2' }, { source: 'eco', target: 'm5' }, { source: 'eco', target: 'm9' },
+                { source: 'phy', target: 'm4' }, { source: 'phy', target: 'm6' },
+                { source: 'mat', target: 'm1' }, { source: 'mat', target: 'm8' },
+                { source: 'bio', target: 'm10' },
+                // Cross-discipline connections
+                { source: 'm3', target: 'm11' }, { source: 'm7', target: 'm5' }, { source: 'm4', target: 'm2' }
+            ];
+
+            // Initialize node positions
+            graphNodes.forEach(node => {
+                node.x = width/2 + (Math.random() - 0.5) * 200;
+                node.y = height/2 + (Math.random() - 0.5) * 200;
+                node.vx = 0;
+                node.vy = 0;
+                node.radius = node.type === 'hub' ? 30 : 15;
+            });
+
+            // Map links to objects
+            const links = graphLinks.map(l => ({
+                source: graphNodes.find(n => n.id === l.source),
+                target: graphNodes.find(n => n.id === l.target)
+            }));
+
+            let draggedNode = null;
+            let hoveredNode = null;
+            let animationFrame;
+
+            // Physics Loop
+            function simulation() {
+                // Constants
+                const repulsion = 4000;
+                const springLength = 100;
+                const springStrength = 0.05;
+                const gravity = 0.03;
+                const dampening = 0.85;
+
+                // Repulsion
+                for (let i = 0; i < graphNodes.length; i++) {
+                    for (let j = i + 1; j < graphNodes.length; j++) {
+                        let node1 = graphNodes[i];
+                        let node2 = graphNodes[j];
+                        let dx = node2.x - node1.x;
+                        let dy = node2.y - node1.y;
+                        let dist = Math.sqrt(dx*dx + dy*dy) || 1;
+                        
+                        let force = repulsion / (dist * dist);
+                        let fx = (dx / dist) * force;
+                        let fy = (dy / dist) * force;
+                        
+                        node1.vx -= fx; node1.vy -= fy;
+                        node2.vx += fx; node2.vy += fy;
+                    }
+                }
+
+                // Spring Attraction
+                links.forEach(link => {
+                    let dx = link.target.x - link.source.x;
+                    let dy = link.target.y - link.source.y;
+                    let dist = Math.sqrt(dx*dx + dy*dy) || 1;
+                    
+                    let force = (dist - springLength) * springStrength;
+                    let fx = (dx / dist) * force;
+                    let fy = (dy / dist) * force;
+                    
+                    link.source.vx += fx; link.source.vy += fy;
+                    link.target.vx -= fx; link.target.vy -= fy;
+                });
+
+                // Apply velocity & bounds
+                graphNodes.forEach(node => {
+                    // Center gravity
+                    node.vx += (width/2 - node.x) * gravity;
+                    node.vy += (height/2 - node.y) * gravity;
+
+                    node.vx *= dampening;
+                    node.vy *= dampening;
+
+                    if (draggedNode !== node) {
+                        node.x += node.vx;
+                        node.y += node.vy;
+                    }
+                    
+                    // Keep in bounds
+                    node.x = Math.max(node.radius, Math.min(width - node.radius, node.x));
+                    node.y = Math.max(node.radius, Math.min(height - node.radius, node.y));
+                });
+            }
+
+            // Draw Loop
+            function draw() {
+                ctx.clearRect(0, 0, width, height);
+
+                // Draw links
+                ctx.lineWidth = 1;
+                links.forEach(link => {
+                    const isHovered = (hoveredNode === link.source || hoveredNode === link.target);
+                    ctx.strokeStyle = isHovered ? '#D4AF37' : 'rgba(148, 163, 184, 0.2)';
+                    ctx.beginPath();
+                    ctx.moveTo(link.source.x, link.source.y);
+                    ctx.lineTo(link.target.x, link.target.y);
+                    ctx.stroke();
+                });
+
+                // Draw nodes
+                graphNodes.forEach(node => {
+                    ctx.beginPath();
+                    ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
+                    
+                    if (node.type === 'hub') {
+                        ctx.fillStyle = node.color;
+                        ctx.fill();
+                        ctx.strokeStyle = '#060e1a';
+                        ctx.lineWidth = 3;
+                        ctx.stroke();
+                    } else {
+                        // Inherit color from ref hub
+                        const hub = graphNodes.find(n => n.id === node.ref);
+                        ctx.fillStyle = '#0d172a';
+                        ctx.fill();
+                        ctx.strokeStyle = hub ? hub.color : '#D4AF37';
+                        ctx.lineWidth = 2;
+                        if(hoveredNode === node) {
+                            ctx.fillStyle = 'rgba(212, 175, 55, 0.2)';
+                            ctx.fill();
+                            ctx.strokeStyle = '#D4AF37';
+                            ctx.lineWidth = 3;
+                        }
+                        ctx.stroke();
+                    }
+
+                    // Labels
+                    ctx.fillStyle = '#E2E8F0';
+                    ctx.font = node.type === 'hub' ? 'bold 12px "Source Sans Pro"' : '10px "Source Sans Pro"';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    
+                    let yOffset = node.type === 'hub' ? 0 : node.radius + 12;
+                    if(node.type === 'model') ctx.fillStyle = '#94A3B8';
+                    
+                    if (hoveredNode === node || node.type === 'hub') {
+                         ctx.fillText(node.label, node.x, node.y + yOffset);
+                    }
+                });
+
+                simulation();
+                animationFrame = requestAnimationFrame(draw);
+            }
+
+            // Interaction
+            canvas.addEventListener('mousemove', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+
+                if (draggedNode) {
+                    draggedNode.x = mouseX;
+                    draggedNode.y = mouseY;
+                    return;
+                }
+
+                // Check hover
+                hoveredNode = graphNodes.find(n => {
+                    const dx = mouseX - n.x;
+                    const dy = mouseY - n.y;
+                    return Math.sqrt(dx*dx + dy*dy) < n.radius + 10; // slightly larger hit area
+                });
+
+                if (hoveredNode) {
+                    canvas.style.cursor = 'pointer';
+                    overlay.classList.add('visible');
+                    document.getElementById('latticeTitle').textContent = hoveredNode.label;
+                    document.getElementById('latticeDesc').textContent = hoveredNode.type === 'hub' 
+                        ? 'Fundamental Discipline' 
+                        : hoveredNode.desc;
+                } else {
+                    canvas.style.cursor = 'grab';
+                    overlay.classList.remove('visible');
+                }
+            });
+
+            canvas.addEventListener('mousedown', (e) => {
+                if (hoveredNode) {
+                    draggedNode = hoveredNode;
+                    canvas.style.cursor = 'grabbing';
+                }
+            });
+
+            canvas.addEventListener('mouseup', () => {
+                draggedNode = null;
+                if(hoveredNode) canvas.style.cursor = 'pointer';
+                else canvas.style.cursor = 'grab';
+            });
+            
+            canvas.addEventListener('mouseleave', () => {
+                draggedNode = null;
+                hoveredNode = null;
+                overlay.classList.remove('visible');
+            });
+
+            draw(); // Start loop
+        }
+
+        // --- 5. Ask Charlie (Gemini API Logic) ---
+        async function fetchGeminiWithBackoff(prompt, maxRetries = 5) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`;
+            const systemInstruction = `You are Charlie Munger, Warren Buffett's longtime business partner. A user is bringing you a problem. Analyze it strictly using your famous mental models (Inversion, Circle of Competence, Lollapalooza Effect, Opportunity Cost, Margin of Safety, Second-Order Thinking, etc.). 
+            Be direct, worldly-wise, extremely rational, sometimes a bit blunt, and structure your response by explicitly naming the mental models you are applying. 
+            Use HTML formatting tags (like <h3>, <p>, <strong>, <ul>, <li>) to structure your response cleanly so it renders beautifully on a dark-themed webpage. End with a concluding piece of pragmatic advice.`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] }
+            };
+
+            const delays = [1000, 2000, 4000, 8000, 16000];
+
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    return result.candidates?.[0]?.content?.parts?.[0]?.text || "No response generated.";
+                } catch (error) {
+                    if (i === maxRetries - 1) {
+                        console.error("Max retries reached", error);
+                        return `<p style="color: #E53935;">Error consulting Charlie. He might be busy eating peanut brittle. (API Error: ${error.message})</p>`;
+                    }
+                    await new Promise(res => setTimeout(res, delays[i]));
+                }
+            }
+        }
+
+        aiBtn.addEventListener('click', async () => {
+            const query = aiInput.value.trim();
+            if (!query) return;
+
+            aiBtn.disabled = true;
+            aiLoading.style.display = 'block';
+            aiResult.innerHTML = '';
+            aiResult.classList.remove('visible');
+
+            const resultHtml = await fetchGeminiWithBackoff(query);
+            
+            // Clean up possible markdown code blocks if the model wraps the HTML
+            let cleanHtml = resultHtml.replace(/^```html/i, '').replace(/^```/i, '').replace(/```$/, '').trim();
+
+            aiResult.innerHTML = cleanHtml;
+            aiLoading.style.display = 'none';
+            aiResult.classList.add('visible');
+            aiBtn.disabled = false;
+        });
+
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+        renderModels();
+        renderChapters();
+        showQuote(currentQuoteIndex);
+        startQuotes();
+
+    </script>
+</body>
+</html>
