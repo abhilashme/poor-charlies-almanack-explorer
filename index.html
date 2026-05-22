@@ -561,6 +561,49 @@
             color: var(--text-muted);
             margin-bottom: 2rem;
         }
+        .api-key-row {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        .api-key-row input {
+            flex: 1;
+            max-width: 100%;
+            font-family: monospace;
+            font-size: 0.95rem;
+            letter-spacing: 0.05em;
+        }
+        .api-key-row input::placeholder {
+            font-family: var(--font-body);
+            letter-spacing: normal;
+        }
+        .api-key-save-btn {
+            background: var(--bg-accent);
+            color: var(--gold);
+            border: 1px solid var(--gold-dark);
+            padding: 0.8rem 1.2rem;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-body);
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: var(--transition);
+            white-space: nowrap;
+        }
+        .api-key-save-btn:hover {
+            background: var(--gold-muted);
+        }
+        .api-key-hint {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+            margin-top: -1rem;
+        }
+        .api-key-hint a {
+            color: var(--gold-dark);
+            text-decoration: none;
+        }
+        .api-key-hint a:hover { color: var(--gold); }
         .ai-textarea {
             width: 100%;
             height: 120px;
@@ -729,6 +772,11 @@
             <div class="ask-container">
                 <h2>✨ Consult the Oracle of Pasadena</h2>
                 <p>Describe a problem or decision you are facing. The AI will analyze it through the lens of Charlie Munger's mental models.</p>
+                <div class="api-key-row">
+                    <input type="password" id="apiKeyInput" placeholder="Paste your Gemini API key here..." autocomplete="off">
+                    <button class="api-key-save-btn" id="apiKeySaveBtn">Save Key</button>
+                </div>
+                <p class="api-key-hint">Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>. Your key is never stored — it lives only in this browser session.</p>
                 <textarea id="aiInput" class="ai-textarea" placeholder="e.g., I'm trying to decide whether to quit my secure job to start a high-risk tech startup..."></textarea>
                 <button id="aiBtn" class="ai-btn">✨ Analyze with Mental Models</button>
                 <div id="aiLoading" class="loading-spinner" style="display: none;"></div>
@@ -966,11 +1014,24 @@
         const pausePlayBtn = document.getElementById('pausePlayQuote');
 
         // Ask Charlie DOM & AI Setup
-        const apiKey = "AIzaSyBbMfu7YqEBWy4d8jrwaz6N7pSZ-GD4pb8";
+        let runtimeApiKey = '';
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const apiKeySaveBtn = document.getElementById('apiKeySaveBtn');
         const aiInput = document.getElementById('aiInput');
         const aiBtn = document.getElementById('aiBtn');
         const aiLoading = document.getElementById('aiLoading');
         const aiResult = document.getElementById('aiResult');
+
+        apiKeySaveBtn.addEventListener('click', () => {
+            const val = apiKeyInput.value.trim();
+            if (val) {
+                runtimeApiKey = val;
+                apiKeySaveBtn.textContent = '✓ Saved';
+                apiKeySaveBtn.style.color = '#43A047';
+                apiKeyInput.value = '';
+                apiKeyInput.placeholder = 'API key saved for this session.';
+            }
+        });
 
         // State
         let currentQuoteIndex = 0;
@@ -1382,7 +1443,10 @@
 
         // --- 5. Ask Charlie (Gemini API Logic) ---
         async function fetchGeminiWithBackoff(prompt, maxRetries = 5) {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`;
+            if (!runtimeApiKey) {
+                return `<p style="color: #E53935;">Please enter and save your Gemini API key above before asking a question.</p>`;
+            }
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${runtimeApiKey}`;
             const systemInstruction = `You are Charlie Munger, Warren Buffett's longtime business partner. A user is bringing you a problem. Analyze it strictly using your famous mental models (Inversion, Circle of Competence, Lollapalooza Effect, Opportunity Cost, Margin of Safety, Second-Order Thinking, etc.). 
             Be direct, worldly-wise, extremely rational, sometimes a bit blunt, and structure your response by explicitly naming the mental models you are applying. 
             Use HTML formatting tags (like <h3>, <p>, <strong>, <ul>, <li>) to structure your response cleanly so it renders beautifully on a dark-themed webpage. End with a concluding piece of pragmatic advice.`;
